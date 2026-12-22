@@ -1,27 +1,36 @@
-version: '3'
 services:
   db:
     container_name: accounting-postgres
     restart: always
-    image: postgres:12.11-alpine
+    # Flyway 9.x (via flyway-play 7.37.0) supports PostgreSQL up to 15.
+    image: postgres:15-alpine
     env_file:
       - db.env
+    # Bind mount: the data is stored in ./pgdata on the host and survives
+    # container/volume removal and Docker resets.
     volumes:
-      - postgres-data:/var/lib/postgresql/data/
+      - ./pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}
+      interval: 5s
+      timeout: 5s
+      retries: 10
   backend:
     container_name: accounting-backend
-    image: nikitadanilenko/accounting:latest
+    restart: always
+    image: nikitadanilenko/accounting:sha-a747dcc@sha256:7437a5b9ec29e47ba3ad15f5ef4e667f817a85181dc59213815dd158db4690cd
     ports:
       - "9001:9000"
     env_file:
       - deployment.env
     depends_on:
-      - db
+      db:
+        condition: service_healthy
   frontend:
     container_name: accounting-frontend
-    image: nikitadanilenko/accounting-frontend:latest
+    restart: always
+    image: nikitadanilenko/accounting-frontend:sha-a747dcc@sha256:9e20ccdb3343d6501c3d6119e361ca83d1a5d858e3a74655854b50742c565224
     ports:
       - "9002:80"
-    restart: always
-volumes:
-  postgres-data:

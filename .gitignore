@@ -9,3 +9,7 @@ target
 /null
 /.g8
 /frontend/elm-stuff
+# Docker data
+/pgdata
+/backups
+.bsp
