@@ -20,9 +20,11 @@ services:
   backend:
     container_name: accounting-backend
     restart: always
+    platform: linux/amd64
     image: nikitadanilenko/accounting:sha-a747dcc@sha256:7437a5b9ec29e47ba3ad15f5ef4e667f817a85181dc59213815dd158db4690cd
     ports:
-      - "9001:9000"
+      # The 9000 here should not be necessary, but the setup in the application is not great, so 9000 is necessary
+      - "9000:9000"
     env_file:
       - deployment.env
     depends_on:
@@ -31,6 +33,8 @@ services:
   frontend:
     container_name: accounting-frontend
     restart: always
+    platform: linux/amd64
     image: nikitadanilenko/accounting-frontend:sha-a747dcc@sha256:9e20ccdb3343d6501c3d6119e361ca83d1a5d858e3a74655854b50742c565224
     ports:
-      - "9002:80"
+      # Port 3000 is baked in through the image, so it needs to match here.
+      - "3000:80"
