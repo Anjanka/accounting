@@ -13,3 +13,7 @@ target
 /pgdata
 /backups
 .bsp
+
+# local deployment
+db.env
+deployment.env
