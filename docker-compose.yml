@@ -38,3 +38,32 @@ services:
     ports:
       # Port 3000 is baked in through the image, so it needs to match here.
       - "3000:80"
+  backup:
+    container_name: accounting-backup
+    restart: always
+    image: postgres:15-alpine
+    env_file:
+      - db.env
+    environment:
+      - PGHOST=db
+      # Default: 12 versions, i.e. roughly a year at the current usage.
+      - KEEP=${BACKUPS_TO_KEEP:-12}
+      # Default: daily at 20:00, when the notebook is likely on.
+      - SCHEDULE=${BACKUP_SCHEDULE:-0 20 * * *}
+    # Dumps once on every container start (including restarts after a reboot),
+    # then on the cron schedule. Unchanged dumps are discarded.
+    volumes:
+      # Default: ./backups in the project (gitignored).
+      - ${BACKUP_DIR:-./backups}:/backups
+      - ./scripts/backup.sh:/backup.sh:ro
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        export -p | grep -E ' (PG|POSTGRES_|KEEP)' > /env.sh
+        echo "$$SCHEDULE . /env.sh && /bin/sh /backup.sh" | crontab -
+        . /env.sh && /bin/sh /backup.sh || true
+        exec crond -f -l 8
+    depends_on:
+      db:
+        condition: service_healthy
